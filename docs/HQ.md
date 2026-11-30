@@ -162,6 +162,16 @@ Owner's rule: **whoever finishes their work goes to learn a new skill on GitHub.
 - **Every evening at 20:30** you get one message: "📚 what the team learned today".
 - **Weekly.** The Library session folds each agent's study log into its skills file, which needs your approval. Studying alone gives no XP.
 
+### Quality mode (`hq/quality.py`)
+
+**1. Evidence gate.** A strategy may publish (30-minute cycle and daily pick) only if its latest walk-forward replay on real data is at least grade **B**, meaning positive after fees. Untested (C), slightly negative (D) and losing (F) strategies stay silent. They still appear as reasons, so you can see why.
+
+**2. Live kill-switch.** Every hour, each source's real closed signals from the last 45 days are reviewed: each HQ strategy, plus the classic 11-agent engine.
+- If a source has ≥ 4 closed signals, ≥ 3 stop-losses and a negative average after costs, it is paused automatically and you are told why.
+- Pausing only reduces exposure, so it needs no approval. Re-enabling is your decision.
+
+**3. Ask Maya.** Write "الجودة" (quality) to see each source's backtest grade, whether it publishes, and its real 45-day record.
+
 ### Owner contact (Telegram)
 
 - Every "Needs you" item is pushed to the linked **admin** chat(s) and to `TELEGRAM_CHAT_ID`, with Approve/Reject buttons.

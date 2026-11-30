@@ -113,6 +113,7 @@ async def test_daily_pick_publishes_best_and_only_once_per_day(db, monkeypatch):
         monkeypatch.setattr(BUILTINS[sid].__class__, "evaluate", lambda self, ctx, p, r: Reject(self.id, "no"))
     monkeypatch.setattr(BUILTINS["oversold_bounce"].__class__, "evaluate", setup_for(0.95))
     monkeypatch.setattr(riskmod, "btc_filter", lambda btc: (True, "BTC market filter: OK"))
+    _run(db, "oversold_bounce", False, 30, 0.4)  # grade B: positive after fees → allowed by quality mode
     sent = []
 
     async def notify(evt, payload, **kw):

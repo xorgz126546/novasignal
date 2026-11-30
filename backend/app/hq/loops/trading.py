@@ -113,7 +113,16 @@ async def _run(db: Session, client: BinanceClient, notify, now: datetime) -> dic
     setups: list[tuple[Setup, str]] = []
     prisk_of: dict[int, object] = {}  # id(setup) -> profile risk rules
     rejects: dict[str, list[str]] = {s: [] for s in contexts}
+    from ..quality import grade_ok, min_grade
+    from .daily_pick import evidence
+
+    min_g = min_grade(db)
     for act in active_strategies(db):
+        ev = evidence(db, act.strategy.id)
+        if not grade_ok(ev["grade"], min_g):  # quality mode: no evidence → no live signals (still visible as a reason)
+            for sym in contexts:
+                rejects[sym].append(f"{act.strategy.id}: off in quality mode (backtest grade {ev['grade']} < {min_g})")
+            continue
         with runtime.task(db, act.agent_id, "strategy", f"{act.strategy.name}: checking {len(contexts)} markets") as t:
             found = 0
             for sym, ctx in contexts.items():

@@ -41,7 +41,10 @@ DEFAULT_PICK_MIN_SCORE = 50.0
 
 # ---------------- tournament ----------------
 def evidence(db: Session, strategy_id: str) -> dict:
-    run = db.scalar(select(HQBacktestRun).where(HQBacktestRun.subject.startswith(f"strategy:{strategy_id}@"))
+    from sqlalchemy import or_
+
+    run = db.scalar(select(HQBacktestRun).where(or_(HQBacktestRun.subject.startswith(f"strategy:{strategy_id}@"),
+                                                    HQBacktestRun.subject.startswith(f"{strategy_id}@")))  # rule:<slug>@…
                     .order_by(HQBacktestRun.id.desc()).limit(1))
     if not run:
         return {"grade": "C", "label": "untested yet", "trades": 0}
@@ -174,6 +177,9 @@ async def run_daily_pick(db: Session, client: BinanceClient, notify=None, notify
     near_miss = []
     open_sigs = list(db.scalars(select(Signal).where(Signal.status.not_in([s.value for s in TERMINAL_STATUSES]))))
     btc_ok = riskmod.btc_filter(btc)
+    from ..quality import grade_ok, min_grade
+
+    min_g = min_grade(db)
     for act in active_strategies(db):
         prof = getattr(act.strategy, "profile", "swing")  # all types scan: extra picks may come from any type
         ev = evidence(db, act.strategy.id)
@@ -193,8 +199,9 @@ async def run_daily_pick(db: Session, client: BinanceClient, notify=None, notify
                 if not v.approved:
                     near_miss.append((raw, r, "risk veto: " + "; ".join(v.reasons[-2:])))
                     continue
-                if ev["grade"] == "F":
-                    near_miss.append((raw, r, f"strategy excluded: {ev['label']}"))
+                if not grade_ok(ev["grade"], min_g):
+                    near_miss.append((raw, r, f"strategy excluded by quality mode: grade {ev['grade']} ({ev['label']}) "
+                                              f"< minimum {min_g}"))
                     continue
                 dup = pub.is_duplicate(db, r.symbol, r.strategy_id, now, prisk.symbol_cooldown_hours)
                 if dup:

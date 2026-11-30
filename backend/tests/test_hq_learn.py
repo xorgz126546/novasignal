@@ -93,6 +93,8 @@ async def test_extra_picks_fill_owner_cap_only_with_valid_setups(db, monkeypatch
         return Setup(self.id, ctx.symbol, e, round(e * 0.987, 4), round(e * 1.04, 4), round(e * 0.99, 4), 0.95, ["x"], 3.08, 2.33, 4.0, 1.3)
     monkeypatch.setattr(BUILTINS["oversold_bounce"].__class__, "evaluate", ev)
     monkeypatch.setattr(riskmod, "btc_filter", lambda btc: (True, "BTC market filter: OK"))
+    from test_hq_daily_pick import _run
+    _run(db, "oversold_bounce", False, 30, 0.4)  # grade B
     cfg = load_config(db)
     cfg.risk.max_signals_per_day = 5
     save_config(db, cfg)

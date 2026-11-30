@@ -193,6 +193,9 @@ async def run_job(name: str, db: Session) -> None:
         await run_tournament(db, client, notify_owner)
     elif name == "learn_outcomes":
         from .loops.learn import learn_from_outcomes
+        from .quality import review_live
+
+        await review_live(db, notify_owner)  # quality mode: stop sources that lose in real life
         await learn_from_outcomes(db, client, notify_owner)
     elif name == "regime_watch":
         from .loops.daily_pick import run_daily_pick

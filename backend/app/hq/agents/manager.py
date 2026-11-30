@@ -17,6 +17,7 @@ log = logging.getLogger("cryptonex.hq.manager")
 
 # (pattern, intent). Arabic + English. Deterministic routing first; the LLM only words the reply.
 INTENTS = [
+    (re.compile(r"\b(quality)\b|الجودة|جودة|خاسرة|خسارة|الأخطاء|الاخطاء", re.I), "quality"),
     (re.compile(r"\b(learn from|lessons? from|study (the )?(win|result))\w*|تعلم من|تعلّم من|يتعلم|يتعلمو|تتعلم", re.I), "lessons"),
     (re.compile(r"\b(best|pick|recommend\w*)\b|أفضل|توصية|افضل", re.I), "pick"),
     (re.compile(r"\b(tournament|leaderboard|compare strategies)\b|بطولة|ترتيب الاستراتيجيات|قارن", re.I), "tournament"),
@@ -215,6 +216,8 @@ def _roster(facts: dict, ar: bool) -> list[str]:
 
 
 def _template_reply(intent: str, facts: dict, ar: bool) -> str:
+    if intent == "quality" and facts.get("quality_md"):
+        return facts["quality_md"]
     if intent in CONFIRM:
         return CONFIRM[intent][1 if ar else 0]
     working = [a for a in facts["agents"] if a["status"] == "working" and a["id"] != "manager"]  # Maya is answering you
@@ -249,8 +252,12 @@ async def handle_chat(db: Session, text: str) -> HQChatMessage:
         except ImportError:  # loop not installed in this build
             intent = "chat"
         facts = status_facts(db)
+        if intent == "quality":
+            from ..quality import report_md
+
+            facts["quality_md"] = report_md(db)
         fallback = _template_reply(intent, facts, ar)
-        if intent in CONFIRM:
+        if intent in CONFIRM or intent == "quality":
             reply = fallback
         else:
             instruction = (f"The owner wrote: <owner>{text}</owner>\nReply as the Manager in "

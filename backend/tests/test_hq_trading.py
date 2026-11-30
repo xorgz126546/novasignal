@@ -173,6 +173,10 @@ async def test_cycle_publishes_signal_end_to_end(db, monkeypatch):
                      ["forced test setup"], 3.08, 2.33, 4.0, 1.3)
     monkeypatch.setattr(BUILTINS["trend_pullback"].__class__, "evaluate", fake_eval)
     monkeypatch.setattr(riskmod, "btc_filter", lambda btc: (True, "BTC market filter: OK"))
+    from app.hq.models import HQBacktestRun
+    db.add(HQBacktestRun(subject="strategy:trend_pullback@tournament", passed=False,
+                         result={"summary": {"trades": 30, "expectancy_pct": 0.4, "win_rate": 0.5}}))  # grade B
+    db.commit()
     sent = []
 
     async def notify(evt, sig, **kw):
