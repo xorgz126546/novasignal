@@ -1,3 +1,2 @@
--r requirements.txt
-pytest>=8
-pytest-asyncio>=0.23
+# Dev/test only — not installed in the production image.
+TA-Lib==0.8.3.post1  # BSD-2: reference to cross-check our indicator math

@@ -196,6 +196,9 @@ async def run_job(name: str, db: Session) -> None:
         from .quality import review_live
 
         await review_live(db, notify_owner)  # quality mode: stop sources that lose in real life
+        from .starter import check_complete
+
+        await check_complete(db, notify_owner)
         await learn_from_outcomes(db, client, notify_owner)
     elif name == "regime_watch":
         from .loops.daily_pick import run_daily_pick

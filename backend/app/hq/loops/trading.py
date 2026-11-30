@@ -55,7 +55,10 @@ async def _run(db: Session, client: BinanceClient, notify, now: datetime) -> dic
     ensure_agents(db)
     ref = uuid.uuid4().hex[:10]
     cfg = load_config(db)
-    risk = cfg.risk
+    from .. import starter
+
+    risk = starter.apply(db, cfg.risk)  # first live trades: smaller size, one at a time
+    starter_on = starter.active(db)
     bus.publish(db, "cycle_started", "manager", cycle_ref=ref)
     if cfg.paused:
         _decision(db, ref, "*", "NO_TRADE", "manager", ["signal generation is paused by the owner"])
@@ -151,7 +154,7 @@ async def _run(db: Session, client: BinanceClient, notify, now: datetime) -> dic
         btc_ok = riskmod.btc_filter(btc)
         for s, agent_id in setups:
             v = riskmod.assess(s, contexts[s.symbol], prisk_of.get(id(s), risk), btc_ok, len(open_sigs), {x.symbol for x in open_sigs}, signals_today,
-                               riskmod.is_decoupled(contexts[s.symbol], btc))
+                               False if starter_on else riskmod.is_decoupled(contexts[s.symbol], btc))
             if v.approved:
                 approved.append((s, agent_id, v.sizing, s.reasons + v.reasons))
             else:
@@ -179,7 +182,7 @@ async def _run(db: Session, client: BinanceClient, notify, now: datetime) -> dic
     # 6) Publisher — dedup, score, minimum score, publish
     published: list[Signal] = []
     with runtime.task(db, "publisher", "publish", f"Scoring {len(chosen)} setup(s)") as t:
-        minimum = pub.min_score(db)
+        minimum = starter.min_score(db, pub.min_score(db))
         for s, agent_id, sizing, reasons in chosen:
             dup = pub.is_duplicate(db, s.symbol, s.strategy_id, now, prisk_of.get(id(s), risk).symbol_cooldown_hours)
             if dup:

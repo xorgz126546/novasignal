@@ -82,10 +82,14 @@ async def _run_scan_cycle(db: Session, client: BinanceClient, notify=None, now: 
         if cfg.paused:
             cycle.status, cycle.notes = "skipped", "signal generation paused"
             return cycle
+        from ..hq import starter
         from ..hq.quality import classic_paused
 
         if classic_paused(db):
             cycle.status, cycle.notes = "skipped", "classic engine paused by quality mode (losing live record)"
+            return cycle
+        if starter.active(db):
+            cycle.status, cycle.notes = "skipped", "starter protection: only evidence-graded HQ strategies publish the first trades"
             return cycle
         if signals_today >= risk.max_signals_per_day:
             cycle.status, cycle.notes = "skipped", f"daily limit reached ({signals_today}/{risk.max_signals_per_day})"

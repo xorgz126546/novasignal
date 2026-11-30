@@ -128,7 +128,10 @@ async def run_daily_pick(db: Session, client: BinanceClient, notify=None, notify
     day = local_day(now)
     ensure_agents(db)
     cfg = load_config(db)
-    risk = cfg.risk
+    from .. import starter
+
+    risk = starter.apply(db, cfg.risk)  # first live trades: smaller size, one at a time
+    starter_on = starter.active(db)
     if cfg.paused:
         return {"status": "paused"}
     already = {d.cycle_ref.rsplit("-", 1)[-1]: d.signal_id for d in db.scalars(
@@ -194,7 +197,7 @@ async def run_daily_pick(db: Session, client: BinanceClient, notify=None, notify
                     continue
                 found += 1
                 v = riskmod.assess(r, ctx, prisk, btc_ok, len(open_sigs), {x.symbol for x in open_sigs}, signals_today,
-                                   riskmod.is_decoupled(ctx, btc))
+                                   False if starter_on else riskmod.is_decoupled(ctx, btc))
                 raw, breakdown = pub.score(r, ctx, prisk, pub.agent_level(db, act.agent_id))
                 if not v.approved:
                     near_miss.append((raw, r, "risk veto: " + "; ".join(v.reasons[-2:])))
@@ -211,7 +214,7 @@ async def run_daily_pick(db: Session, client: BinanceClient, notify=None, notify
                 candidates[prof].append((final, r, act.agent_id, v.sizing, r.reasons + v.reasons, ev, breakdown, prisk))
             t.result = {"summary": f"{found} setup(s)"}
 
-    minimum = float((active_data(db, "daily_pick") or {}).get("min_score", DEFAULT_PICK_MIN_SCORE))
+    minimum = starter.min_score(db, float((active_data(db, "daily_pick") or {}).get("min_score", DEFAULT_PICK_MIN_SCORE)))
     picks, quota = [], risk.max_signals_per_day - signals_today
     used_symbols = {x.symbol for x in open_sigs}
     async def _publish(prof: str, cand: tuple, ref: str, headline: str) -> None:

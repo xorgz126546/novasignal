@@ -13,6 +13,7 @@ os.environ["ENVIRONMENT"] = "test"
 os.environ["ENABLE_SCHEDULER"] = "false"
 os.environ["HQ_DAILY_PICK"] = "false"  # never touch live markets from tests
 os.environ["HQ_RESEARCH"] = "false"  # never touch GitHub from tests
+os.environ["HQ_STARTER"] = "false"  # starter protection is tested explicitly in test_hq_starter.py
 os.environ["TELEGRAM_BOT_TOKEN"] = "123:TEST"
 os.environ["TELEGRAM_WEBHOOK_SECRET"] = "whsecret"
 os.environ["ANTHROPIC_API_KEY"] = ""

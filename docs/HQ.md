@@ -172,6 +172,27 @@ Owner's rule: **whoever finishes their work goes to learn a new skill on GitHub.
 
 **3. Ask Maya.** Write "الجودة" (quality) to see each source's backtest grade, whether it publishes, and its real 45-day record.
 
+### Starter protection (`hq/starter.py`) — the first live trades
+
+Monte Carlo on our best strategy's real numbers (41% wins, win ≈ 1.86× the loss):
+- Over the first 10 trades there is about a 36% chance to end slightly negative, whatever the size. The size decides how much.
+- At **0.5% risk** per trade, the worst case (10 losses in a row) is −4.9%, and a −5% drawdown is practically impossible.
+- At 2% risk, the same worst case is −18%.
+
+Until 10 signals have closed:
+- Only evidence-graded HQ strategies publish, and the classic engine is silent.
+- The BTC filter must be OK (no exceptions), and the minimum score is 65.
+- Risk is **0.5%** per trade, with one open signal at a time and at most two a day.
+
+The owner gets a summary when the phase ends. `HQ_STARTER=false` switches it off.
+
+### Indicator correctness
+
+Our indicators are cross-checked against **TA-Lib** (BSD-2, the industry reference): EMA, RSI, MACD, Bollinger, ATR, ADX, MFI, CCI and Williams %R.
+- On ~4,000 real hourly candles of ETH and SOL they match to within 0.00005%.
+- `tests/test_talib_crosscheck.py` keeps it that way. TA-Lib is a dev-only dependency (`requirements-dev.txt`).
+- The popular trading frameworks were evaluated but not added. freqtrade, backtrader and backtesting.py are GPL/AGPL, and vectorbt uses Commons Clause; all of these would block selling the product.
+
 ### Owner contact (Telegram)
 
 - Every "Needs you" item is pushed to the linked **admin** chat(s) and to `TELEGRAM_CHAT_ID`, with Approve/Reject buttons.
