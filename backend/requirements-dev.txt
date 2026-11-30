@@ -1,0 +1,2 @@
+# Dev/test only — not installed in the production image.
+TA-Lib==0.8.3.post1  # BSD-2: reference to cross-check our indicator math
